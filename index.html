@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CITY DRIVER CHALLENGE</title>
+<style>
+:root{--sky:#bfe9ff;--ink:#23304a;--road:#4a5568;--grass:#9be07a;--gold:#ffc83d;--go:#3fbf5a;--turn:#3d8bff;--stop:#ff5252}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Trebuchet MS","Segoe UI",sans-serif;color:var(--ink);background:linear-gradient(#8fd3ff,#d9f3ff 60%,#b6ec9a);min-height:100vh}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 16px;background:#23304a;color:#fff}
+header h1{margin:0;font-size:26px;letter-spacing:1px;color:var(--gold);text-shadow:2px 2px 0 #0006}
+header a{color:#fff;font-size:13px;opacity:.8}
+.sp{flex:1}
+select,button{font:inherit;font-weight:700}
+select{padding:6px 10px;border-radius:10px;border:3px solid var(--gold);background:#fff;color:var(--ink)}
+.bar{display:flex;gap:4px;flex-wrap:wrap;padding:6px 16px;background:#ffffffaa;align-items:center}
+.dot{width:26px;height:26px;border-radius:50%;border:3px solid #fff;color:#fff;font-size:12px;font-weight:700;cursor:pointer;padding:0;box-shadow:0 2px 0 #0004}
+.dot.easy{background:#35b84f}.dot.medium{background:#f2a31b}.dot.hard{background:#e8443e}
+.dot.cur{outline:3px solid var(--ink)}.dot.done::after{content:"★";position:absolute;margin:-22px 0 0 10px;color:var(--gold);text-shadow:0 0 2px #000}
+.dot{position:relative}
+main{display:grid;grid-template-columns:300px minmax(300px,1fr) 340px;gap:14px;padding:14px;max-width:1900px;margin:auto}
+.panel{background:#fff;border-radius:18px;padding:12px;box-shadow:0 5px 0 #0003;border:4px solid #fff}
+h2{margin:0 0 8px;font-size:18px}
+.mission{background:linear-gradient(135deg,#fff3c4,#ffd86b);text-align:center}
+.mission .must{font-size:20px;font-weight:900;color:#c2410c}
+.mission .goal{font-size:24px;font-weight:900;margin:4px 0}
+.mission .pic{height:120px;display:flex;align-items:center;justify-content:center}
+.mission img{max-height:120px;max-width:100%}
+.big-emoji{font-size:80px}
+.diff{display:inline-block;padding:2px 12px;border-radius:20px;color:#fff;font-size:13px;margin-top:4px}
+.blk{position:relative;display:flex;align-items:center;gap:12px;padding:14px 16px;margin:12px 0;border-radius:10px;color:#fff;font-size:20px;font-weight:900;cursor:pointer;user-select:none;box-shadow:0 5px 0 #0003;border:0;width:100%;text-align:left;text-shadow:1px 1px 0 #0004}
+.blk::before{content:"";position:absolute;left:22px;top:-9px;width:34px;height:10px;background:inherit;border-radius:8px 8px 0 0}
+.blk:hover{transform:translateY(-2px)}.blk:active{transform:translateY(3px);box-shadow:0 2px 0 #0003}
+.blk .ic{font-size:30px;width:36px;text-align:center}
+.go{background:var(--go)}.left,.right{background:var(--turn)}.stop{background:var(--stop)}
+.hint{font-size:12px;opacity:.7;margin:2px 0 0}
+#boardWrap{display:flex;flex-direction:column;align-items:center;gap:8px}
+#board{position:relative;width:min(100%,70vh);aspect-ratio:1;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr);border-radius:18px;overflow:hidden;border:6px solid #23304a;background:#7ccf63;box-shadow:0 6px 0 #0004}
+.tile{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.tile.block{background:#d8f0b0;box-shadow:inset 0 0 0 3px #b9de86;font-size:min(7vh,46px)}
+.tile.road{background:var(--road)}
+.tile.road::after{content:"";position:absolute;inset:0;border:2px solid #0002}
+.ln{position:absolute;z-index:1}
+.ln.n{left:47%;width:6%;top:0;height:53%;background:repeating-linear-gradient(#ffe27a 0 8px,transparent 8px 16px)}
+.ln.s{left:47%;width:6%;bottom:0;height:53%;background:repeating-linear-gradient(#ffe27a 0 8px,transparent 8px 16px)}
+.ln.e{top:47%;height:6%;right:0;width:53%;background:repeating-linear-gradient(90deg,#ffe27a 0 8px,transparent 8px 16px)}
+.ln.w{top:47%;height:6%;left:0;width:53%;background:repeating-linear-gradient(90deg,#ffe27a 0 8px,transparent 8px 16px)}
+.cone{font-size:min(6vh,38px);z-index:3}
+.dest{position:absolute;inset:6%;z-index:2;display:flex;align-items:center;justify-content:center;background:#fff8;border-radius:12px;border:3px dashed var(--gold);animation:pulse 1.2s infinite}
+.dest img{width:96%;height:96%;object-fit:contain}.dest .big-emoji{font-size:min(7vh,46px)}
+@keyframes pulse{50%{transform:scale(1.07);background:#fff}}
+#car{position:absolute;z-index:5;width:calc(100%/6);height:calc(100%/6);padding:2%;transition:left .55s ease,top .55s ease,transform .45s ease;display:flex;align-items:center;justify-content:center}
+#car img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 2px #0007)}
+.carfb{width:60%;height:90%;background:#ef3b3b;border-radius:30% 30% 22% 22%;border:3px solid #fff;position:relative}
+.carfb::before{content:"";position:absolute;left:12%;right:12%;top:18%;height:22%;background:#9fdcff;border-radius:6px}
+.shake{animation:shake .5s}
+@keyframes shake{20%,60%{margin-left:-8px}40%,80%{margin-left:8px}}
+#msg{min-height:58px;width:min(100%,70vh);text-align:center;font-size:24px;font-weight:900;padding:8px;border-radius:14px;background:#fff;box-shadow:0 4px 0 #0003}
+#msg.ok{background:#c9f7c6;color:#13722a}#msg.bad{background:#ffe0dc;color:#b42318}#msg.warn{background:#fff1c2;color:#8a5a00}
+#msg small{display:block;font-size:14px;font-weight:700;opacity:.8}
+#last{font-size:15px;font-weight:700;background:#23304a;color:#fff;padding:5px 14px;border-radius:20px;width:min(100%,70vh);text-align:center}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.btn{border:0;border-radius:14px;padding:12px 18px;font-size:16px;color:#fff;cursor:pointer;box-shadow:0 4px 0 #0004}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0004}.btn:disabled{opacity:.5}
+.b-check{background:#16a34a;font-size:19px;width:100%}.b-reset{background:#f59e0b}.b-next{background:#7c3aed}.b-sol{background:#64748b;font-size:13px;padding:8px 12px}
+#prog{list-style:none;margin:0 0 10px;padding:0;min-height:140px;max-height:48vh;overflow:auto;background:#eef4fb;border-radius:12px;border:3px dashed #9db4d0;padding:8px}
+#prog:empty::before{content:"Click the blocks to add them here";display:block;text-align:center;opacity:.55;padding:40px 0;font-weight:700}
+#prog li{display:flex;align-items:center;gap:6px;margin:5px 0;padding:6px;border-radius:10px;color:#fff;font-weight:900;font-size:15px;cursor:grab;box-shadow:0 3px 0 #0003}
+#prog li.active{outline:4px solid var(--gold);transform:scale(1.03)}
+#prog li.drop{border-top:5px solid var(--ink)}
+.num{background:#fff;color:var(--ink);border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;flex:none;font-size:13px}
+.lbl{flex:1}
+.mini{border:0;border-radius:7px;background:#ffffff40;color:#fff;width:26px;height:26px;cursor:pointer;font-weight:900;padding:0}
+.mini:hover{background:#ffffff90;color:var(--ink)}
+.conf{position:fixed;top:-30px;z-index:50;font-size:28px;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.banner{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none}
+.banner.on{display:flex}.banner div{background:#fff;border:6px solid var(--gold);border-radius:28px;padding:20px 36px;font-size:clamp(28px,5vw,52px);font-weight:900;color:#c2410c;text-align:center;animation:pop .6s;box-shadow:0 10px 0 #0004}
+@keyframes pop{0%{transform:scale(.2)}70%{transform:scale(1.15)}}
+
+@media(min-width:1500px){
+ header{padding:10px 28px}header h1{font-size:40px}header a{font-size:20px}
+ select{font-size:22px;padding:8px 14px}
+ .bar{padding:8px 28px;gap:7px;font-size:20px}.dot{width:40px;height:40px;font-size:18px}
+ .dot.done::after{margin:-34px 0 0 16px;font-size:20px}
+ main{grid-template-columns:400px minmax(300px,1fr) 520px;gap:22px;padding:18px 28px}
+ .panel{padding:18px;border-radius:24px}
+ h2{font-size:30px;margin-bottom:12px}
+ .mission .must{font-size:32px}.mission .goal{font-size:38px}
+ .mission .pic{height:190px}.mission img{max-height:190px}.big-emoji{font-size:120px}
+ .diff{font-size:20px;padding:4px 20px}
+ .blk{font-size:32px;padding:22px 24px;margin:20px 0;gap:18px;border-radius:14px}
+ .blk .ic{font-size:46px;width:56px}
+ .blk::before{width:50px;height:14px;top:-13px}
+ .hint{font-size:18px}
+ #msg{font-size:36px;min-height:90px;padding:12px}#msg small{font-size:20px}
+ #last{font-size:24px;padding:8px 20px}
+ #prog{min-height:300px;max-height:58vh;padding:12px}
+ #prog:empty::before{font-size:26px;padding:90px 0}
+ #prog li{font-size:26px;padding:12px;gap:12px;margin:9px 0;border-radius:14px}
+ .num{width:42px;height:42px;font-size:22px}
+ .mini{width:44px;height:44px;font-size:22px;border-radius:10px}
+ .btn{font-size:24px;padding:18px 26px;border-radius:18px}
+ .b-check{font-size:32px;padding:22px}.b-sol{font-size:20px;padding:14px 18px}
+}
+@media(max-width:980px){main{grid-template-columns:1fr}#board{width:min(100%,92vw)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#car.turn>*{animation:turnpop .45s}
+@keyframes turnpop{40%{transform:scale(1.25)}}
+#car{transition:left .55s ease,top .55s ease}
+/* ===== Theme: dark navy + colorful glow, chunky 3D buttons (style of "Where is it?") ===== */
+:root{--navy:#151f3d;--navy2:#0f1830;--blue:#2196f3;--orange:#ff8a1f;--purple:#8b4be0}
+body{font-family:"Baloo 2","Fredoka","Nunito","Arial Rounded MT Bold","Trebuchet MS",sans-serif;font-weight:800;color:#fff;
+ background:
+  radial-gradient(ellipse 38% 34% at 8% 12%,rgba(200,170,60,.65),transparent 70%),
+  radial-gradient(ellipse 40% 36% at 95% 8%,rgba(40,140,120,.6),transparent 70%),
+  radial-gradient(ellipse 40% 40% at 12% 96%,rgba(110,90,200,.55),transparent 70%),
+  radial-gradient(ellipse 40% 40% at 92% 92%,rgba(190,70,120,.5),transparent 70%),
+  #0b1020;background-attachment:fixed}
+header{background:transparent;justify-content:center;position:relative}
+header h1{color:#8b5cf6;text-shadow:-2px -2px 0 #ffd23f,2px -2px 0 #ffd23f,-2px 2px 0 #ffd23f,2px 2px 0 #ffd23f,0 5px 0 #0008;font-weight:900}
+header label{color:#fff}
+header .sp{display:none}
+header a{position:absolute;right:20px;top:50%;transform:translateY(-50%);border:3px solid var(--orange);border-radius:30px;padding:4px 14px;background:var(--navy);text-decoration:none;opacity:1}
+select{background:var(--navy);color:#fff;border:3px solid var(--orange);border-radius:30px;font-family:inherit}
+.bar{background:transparent;justify-content:center;color:#fff}
+.bar b{border:3px solid var(--orange);border-radius:30px;padding:2px 14px;background:var(--navy)}
+.dot{border-color:#fff;box-shadow:0 4px 0 #0007;font-family:inherit}
+.dot.cur{outline:4px solid var(--blue);outline-offset:2px}
+.panel{background:var(--navy);border:6px solid var(--blue);border-radius:32px;box-shadow:0 10px 30px #0008}
+h2{color:#fff}
+.mission{background:var(--navy);text-align:center}
+.mission .must{color:#ffd23f}.mission .goal{color:#fff}
+.mission .pic{background:#fff6;border:5px solid var(--orange);border-radius:24px;background:#e9f6ff}
+.hint{color:#c9d4f5}
+.blk{border-radius:22px;text-shadow:none;font-family:inherit;border:0}
+.blk.go{background:#2fb457;box-shadow:0 8px 0 #1c7f3c}
+.blk.left,.blk.right{background:#1e9bf0;box-shadow:0 8px 0 #1469a8}
+.blk.stop{background:#e5344d;box-shadow:0 8px 0 #9f1f33}
+.blk:active{transform:translateY(6px)!important}
+.blk.go:active{box-shadow:0 2px 0 #1c7f3c}.blk.left:active,.blk.right:active{box-shadow:0 2px 0 #1469a8}.blk.stop:active{box-shadow:0 2px 0 #9f1f33}
+#board{border:6px solid var(--blue);border-radius:30px;box-shadow:0 10px 30px #0009}
+#msg{background:var(--navy);color:#fff;border:5px solid var(--orange);border-radius:30px;box-shadow:none}
+#msg.ok{background:#12391f;border-color:#2fb457;color:#9af2b3}
+#msg.bad{background:#401622;border-color:#e5344d;color:#ffb3bf}
+#msg.warn{background:var(--navy);border-color:var(--orange);color:#fff}
+#last{background:var(--navy);color:#fff;border:4px solid var(--blue);border-radius:30px}
+#prog{background:var(--navy2);border:4px dashed #3d4f86}
+#prog:empty::before{color:#c9d4f5}
+#prog li{border-radius:16px;box-shadow:0 5px 0 #0007}
+#prog li.go{background:#2fb457}#prog li.left,#prog li.right{background:#1e9bf0}#prog li.stop{background:#e5344d}
+#prog li.active{outline:5px solid #ffd23f}
+.btn{font-family:inherit;border-radius:50px}
+.b-check{background:#2fb457;box-shadow:0 7px 0 #1c7f3c}
+.b-reset{background:var(--orange);box-shadow:0 7px 0 #b3600c}
+.b-next{background:var(--purple);box-shadow:0 7px 0 #5e2fa3}
+.b-sol{background:#33406b;box-shadow:0 5px 0 #1d2748}
+.btn:active{transform:translateY(5px)}
+.banner div{background:var(--navy);color:#ffd23f;border-color:var(--blue)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🚗 CITY DRIVER CHALLENGE</h1>
+  <span class="sp"></span>
+  <label>MAP: <select id="sel"></select></label>
+  <!-- Cambia este enlace por la ruta de tu página principal -->
+  <a href="index.html">← TRAFFIC SIGNS CHALLENGE</a>
+</header>
+<div class="bar" id="dots"></div>
+
+<main>
+  <section>
+    <div class="panel mission">
+      <div class="must">YOU MUST:</div>
+      <div class="goal" id="goal">Reach the HOSPITAL!</div>
+      <div class="pic" id="pic"></div>
+      <span class="diff" id="diff"></span>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <h2>Available blocks</h2>
+      <button class="blk go" data-t="G"><span class="ic">⬆️</span>GO</button>
+      <button class="blk left" data-t="L"><span class="ic">⬅️</span>TURN LEFT</button>
+      <button class="blk right" data-t="R"><span class="ic">➡️</span>TURN RIGHT</button>
+      <button class="blk stop" data-t="S"><span class="ic">🛑</span>STOP</button>
+      <p class="hint">Click a block to add it to the program.</p>
+    </div>
+  </section>
+
+  <section id="boardWrap">
+    <div id="board"></div>
+    <div id="last">Last instruction: —</div>
+    <div id="msg" class="warn">Tell the teacher the way to go!</div>
+  </section>
+
+  <section class="panel">
+    <h2>Your program</h2>
+    <ol id="prog"></ol>
+    <div class="ctrl" style="flex-direction:column">
+      <button class="btn b-check" id="bCheck">▶ CHECK MY PROGRAM</button>
+      <div class="ctrl">
+        <button class="btn b-reset" id="bReset">↺ RESET PROGRAM</button>
+        <button class="btn b-next" id="bNext">NEXT MAP ⏭</button>
+      </div>
+      <button class="btn b-sol" id="bSol">👩‍🏫 SHOW MAP SOLUTION</button>
+    </div>
+  </section>
+</main>
+<div class="banner" id="banner"><div>GREAT JOB!<br>MISSION COMPLETED! 🎉</div></div>
+
+<script>
+/* ---------- Destinations (images in the same folder as this HTML) ---------- */
+const DEST={
+ hospital:['HOSPITAL','🏥','hospital.PNG'],
+ restaurant:['RESTAURANT','🍽️','restaurant.PNG'],
+ gas_station:['GAS STATION','⛽','gas_station.PNG'],
+ school:['SCHOOL','🏫','school.PNG'],
+ supermarket:['SUPERMARKET','🛒','supermarket.PNG'],
+ bank:['BANK','🏦','bank.PNG'],
+ park:['PARK','🌳','park.PNG'],
+ library:['LIBRARY','📚','library.PNG'],
+ cinema:['CINEMA','🎬','cinema.PNG'],
+ hotel:['HOTEL','🏨','hotel.PNG'],
+ bus_stop:['BUS STOP','🚏','bus_stop.PNG'],
+ city_hall:['CITY HALL','🏛️','city_hall.PNG'],
+ church:['CHURCH','⛪','church.PNG'],
+ gym:['GYM','🏋️','gym.PNG'],
+ house:['HOUSE','🏠','house.PNG']};
+/* Car images by facing direction. Make sure these 3 files are in the same folder as this HTML.
+   N = top view, E = right side view, W = left side view. (South reuses car_top.png turned upside down.) */
+const CAR_IMG={N:'car_top.png',E:'car_right.png',S:'car_top.png',W:'car_left.png'};
+let carFb=false;
+Object.values(CAR_IMG).forEach(s=>{const i=new Image();i.src=s});
+
+/* ---------- 20 maps: # = city block, B = roadwork, S = start, D = destination, . = road ---------- */
+/*MAPS*/
+const MAPS=[
+ ['hospital','N',["#.#.#.","#.#.#.","#.#.#.","#D#.#.","#.#.#.","#S#.#."]],
+ ['bus_stop','E',["#.#.#.","#.#.#.","S...D.","#.#.#.","#.#.#.","#.#.#."]],
+ ['gas_station','N',["#.#.#.","#.#.#.","...D..",".#.#.#",".#.#.#","S#.#.#"]],
+ ['school','S',["#.#..S","#.#.#.","#.#.#.","..D...","#.#.#.","#.#.#."]],
+ ['supermarket','W',[".#.#.#",".#.#.#",".#.#.#",".#.#.#",".D...S","......"]],
+ ['city_hall','N',["#.#.#.","#...D.","#.#.#.","#.#.#.","#.#.#.","#.S.#."]],
+ ['church','E',["S.....","#.#..#","#.#D.#","#.#.#.","#.#.#.","#.#.#."]],
+ ['park','W',["#.#.#.","#.#.#.",".D...#",".#.#.#",".#.#..","....S."]],
+ ['library','E',["#.#.D.","#.#.#.","#.#.#.","S....B","#.#.#.","#.#.#."]],
+ ['cinema','E',["S...##","##.###","#....#","####.#","####.#","####.D"]],
+ ['gym','N',["###D##","###.##","....##",".#.#.#","S#.#.#","..B.#."]],
+ ['hotel','N',["......",".D.B..","#.#.#.","#.#.#.","#.#.#.","#.#.#S"]],
+ ['supermarket','W',["#.#.#.","#.#.#.",".....S",".#.#.#",".#.#.#",".D.B.."]],
+ ['hospital','W',["D.....",".#####",".#....",".#.#.#",".#.#.#","...S.."]],
+ ['school','S',["###..S","###...","###...","###.B.","###...","####.D"]],
+ ['house','E',["###..D","###.##","##..##","##.###","##.###","S....."]],
+ ['restaurant','N',["......",".#.##.",".#..#.",".#D#..","..#.#.","..#.#S"]],
+ ['city_hall','S',["S#...D",".#.###",".#.###",".#.###",".#.###","......"]],
+ ['bank','W',["......","#.#.#.","#.#.#.",".S.B.D","#.#.#.","#.#.#."]],
+ ['bank','E',["S.....","#####.","......",".#####","......","#####D"]]
+];
+
+/* ---------- Solver (BFS over position + direction using the 4 blocks) ---------- */
+/*SOLVER*/
+const V=[[-1,0],[0,1],[1,0],[0,-1]],DN='NESW';
+function parse(m){
+ const g=m[2];let s,d;
+ g.forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch=='S')s=[r,c];if(ch=='D')d=[r,c]}));
+ return{type:m[0],dir:DN.indexOf(m[1]),g,s,d};
+}
+const walk=(g,r,c)=>r>=0&&c>=0&&r<6&&c<6&&g[r][c]!='#'&&g[r][c]!='B';
+function solve(m){
+ const q=[[m.s[0],m.s[1],m.dir,[]]],seen=new Set([m.s+','+m.dir]);
+ while(q.length){
+  const[r,c,d,p]=q.shift();
+  if(r==m.d[0]&&c==m.d[1])return p.concat('S');
+  for(const a of['G','L','R']){
+   let nr=r,nc=c,nd=d;
+   if(a=='G'){nr+=V[d][0];nc+=V[d][1];if(!walk(m.g,nr,nc))continue}
+   else nd=(d+(a=='R'?1:3))%4;
+   const k=nr+','+nc+','+nd;if(seen.has(k))continue;seen.add(k);q.push([nr,nc,nd,p.concat(a)]);
+  }
+ }
+ return null;
+}
+/*ENDSOLVER*/
+const LEVELS=MAPS.map(parse);
+LEVELS.forEach((m,i)=>{m.sol=solve(m);m.len=m.sol?m.sol.length-1:0;m.diff=m.len<=8?'easy':m.len<=16?'medium':'hard'});
+
+/* ---------- State ---------- */
+const INFO={G:['⬆️','GO','go'],L:['⬅️','TURN LEFT','left'],R:['➡️','TURN RIGHT','right'],S:['🛑','STOP','stop']};
+const $=id=>document.getElementById(id);
+let cur=0,prog=[],running=false,pos,dir,rot,done=new Set(),dragFrom=null;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+function img(src,emoji,cls){
+ const i=new Image();i.src=src;i.alt=emoji;if(cls)i.className=cls;
+ i.onerror=()=>{const s=document.createElement('span');s.className='big-emoji';s.textContent=emoji;i.replaceWith(s)};
+ return i;
+}
+
+/* ---------- Build UI ---------- */
+function buildMenu(){
+ $('sel').innerHTML=LEVELS.map((m,i)=>`<option value="${i}">${i+1}. ${DEST[m.type][0]} (${m.diff})</option>`).join('');
+ $('dots').innerHTML='<b style="margin-right:6px">Progress:</b>';
+ LEVELS.forEach((m,i)=>{const b=document.createElement('button');b.className='dot '+m.diff;b.textContent=i+1;b.title=DEST[m.type][0]+' - '+m.diff;b.onclick=()=>load(i);b.id='d'+i;$('dots').append(b)});
+}
+function load(i){
+ if(running)return;
+ cur=i;prog=[];const m=LEVELS[i];
+ $('sel').value=i;
+ const [name,emoji,file]=DEST[m.type];
+ $('goal').textContent='Reach the '+name+'!';
+ $('pic').innerHTML='';$('pic').append(img(file,emoji));
+ const df=$('diff');df.textContent=m.diff.toUpperCase();df.style.background={easy:'#35b84f',medium:'#f2a31b',hard:'#e8443e'}[m.diff];
+ document.querySelectorAll('.dot').forEach((d,k)=>{d.classList.toggle('cur',k==i);d.classList.toggle('done',done.has(k))});
+ drawBoard();renderProg();
+ $('last').textContent='Last instruction: —';
+ say('Tell the teacher the way to go!','warn');
+}
+function drawBoard(){
+ const m=LEVELS[cur],b=$('board'),deco=['🏠','🏢','🌳','🏘️','🌲','🏬','🏡'];
+ b.innerHTML='';
+ m.g.forEach((row,r)=>[...row].forEach((ch,c)=>{
+  const t=document.createElement('div');
+  if(ch=='#'){t.className='tile block';t.textContent=deco[(r*5+c*3+cur)%deco.length]}
+  else{
+   t.className='tile road';
+   [['n',-1,0],['e',0,1],['s',1,0],['w',0,-1]].forEach(([k,dr,dc])=>{if(walk(m.g,r+dr,c+dc)||(m.g[r+dr]&&m.g[r+dr][c+dc]=='B'))t.insertAdjacentHTML('beforeend','<i class="ln '+k+'"></i>')});
+   if(ch=='B'){const s=document.createElement('span');s.className='cone';s.textContent='🚧';t.append(s)}
+   if(ch=='D'){const d=document.createElement('div');d.className='dest';d.append(img(DEST[m.type][2],DEST[m.type][1]));t.append(d)}
+  }
+  b.append(t);
+ }));
+ const car=document.createElement('div');car.id='car';carFb=false;
+ const im=new Image();im.alt='🚗';
+ im.onerror=()=>{if(carFb)return;carFb=true;const f=document.createElement('div');f.className='carfb';im.replaceWith(f);placeCar()};
+ car.append(im);
+ b.append(car);
+ resetCar(true);
+}
+function placeCar(){
+ const car=$('car');car.style.left=pos[1]*100/6+'%';car.style.top=pos[0]*100/6+'%';
+ if(carFb){car.style.transform='rotate('+rot+'deg)'}          /* fallback shape: rotate it */
+ else{
+  const im=car.firstChild,src=CAR_IMG[DN[dir]];
+  if(im&&im.getAttribute('src')!==src)im.src=src;               /* swap the picture by facing direction */
+  car.style.transform=dir==2?'rotate(180deg)':'none';
+ }
+}
+function resetCar(instant){
+ const m=LEVELS[cur],car=$('car');
+ pos=[...m.s];dir=m.dir;rot=dir*90;
+ if(instant){car.style.transition='none';placeCar();car.offsetWidth;car.style.transition=''}else placeCar();
+}
+function say(t,cls,sub){const e=$('msg');e.className=cls;e.innerHTML=t+(sub?'<small>'+sub+'</small>':'')}
+
+/* ---------- Program list ---------- */
+function add(t,at){if(running)return;at==null?prog.push(t):prog.splice(at,0,t);renderProg()}
+function renderProg(){
+ const ol=$('prog');ol.innerHTML='';
+ prog.forEach((t,i)=>{
+  const [ic,lb,cl]=INFO[t],li=document.createElement('li');
+  li.className=cl;li.id='p'+i;
+  li.innerHTML=`<span class="num">${i+1}</span><span>${ic}</span><span class="lbl">${lb}</span>
+   <button class="mini" title="Move up">▲</button><button class="mini" title="Move down">▼</button><button class="mini" title="Delete">✕</button>`;
+  const[bu,bd,bx]=li.querySelectorAll('button');
+  bu.onclick=()=>mv(i,-1);bd.onclick=()=>mv(i,1);bx.onclick=()=>{if(!running){prog.splice(i,1);renderProg()}};
+  ol.append(li);
+ });
+ ol.scrollTop=ol.scrollHeight;
+}
+function mv(i,d){if(running)return;const j=i+d;if(j<0||j>=prog.length)return;[prog[i],prog[j]]=[prog[j],prog[i]];renderProg()}
+let palType=null;
+function drop(at){
+ if(running)return;
+ if(palType){add(palType,at);palType=null}
+ else if(dragFrom!=null){const t=prog.splice(dragFrom,1)[0];prog.splice(at==null?prog.length:(dragFrom<at?at-1:at),0,t);dragFrom=null;renderProg()}
+}
+document.querySelectorAll('.blk').forEach(b=>{
+ b.onclick=()=>add(b.dataset.t);
+});
+
+/* ---------- Execution (real simulation, block by block) ---------- */
+function setLast(i){document.querySelectorAll('#prog li').forEach(l=>l.classList.remove('active'));
+ const li=$('p'+i);if(li){li.classList.add('active');li.scrollIntoView({block:'nearest'})}
+ $('last').textContent='Last instruction: #'+(i+1)+' '+INFO[prog[i]][0]+' '+INFO[prog[i]][1]}
+function lock(v){running=v;['bCheck','bReset','bNext','bSol'].forEach(i=>$(i).disabled=v);$('sel').disabled=v}
+async function check(){
+ if(running)return;
+ if(!prog.length){say('Add some blocks first!','warn','Ask the students: where should the car go?');return}
+ lock(true);resetCar(false);say('Driving...','warn');$('last').textContent='Last instruction: —';
+ await sleep(700);
+ const m=LEVELS[cur];let crashed=false,stopped=false;
+ for(let i=0;i<prog.length;i++){
+  const a=prog[i];setLast(i);
+  if(a=='S'){stopped=true;await sleep(500);break}
+  if(a=='L'||a=='R'){
+   if(a=='L'){dir=(dir+3)%4;rot-=90}else{dir=(dir+1)%4;rot+=90}
+   const cc=$('car');cc.classList.remove('turn');cc.offsetWidth;cc.classList.add('turn');
+  }
+  else{
+   const nr=pos[0]+V[dir][0],nc=pos[1]+V[dir][1];
+   if(nr<0||nc<0||nr>5||nc>5){crashed=true;shake();say('Oops! The car left the road! 🚧','bad','Last instruction: #'+(i+1)+' GO. Check the direction the car is facing.');break}
+   const ch=m.g[nr][nc];
+   if(ch=='#'){crashed=true;shake();say('Oops! The car hit a building! 🏢','bad','Last instruction: #'+(i+1)+' GO. Where should it turn before?');break}
+   if(ch=='B'){crashed=true;shake();say('Oops! Roadwork ahead! 🚧','bad','Last instruction: #'+(i+1)+' GO. Find another street.');break}
+   pos=[nr,nc];
+  }
+  placeCar();await sleep(800);
+ }
+ if(!crashed){
+  const ok=pos[0]==m.d[0]&&pos[1]==m.d[1];
+  if(ok)win();else say('NOT QUITE! TRY AGAIN!','bad',(stopped?'The car stopped':'The program ended')+' in the wrong place. Check the last instruction above.');
+ }
+ lock(false);
+}
+function shake(){const c=$('car');c.classList.remove('shake');c.offsetWidth;c.classList.add('shake')}
+function win(){
+ done.add(cur);$('d'+cur).classList.add('done');
+ say('GREAT JOB! MISSION COMPLETED! 🎉','ok','Map '+(cur+1)+' of '+LEVELS.length+' · '+done.size+' completed');
+ $('banner').classList.add('on');
+ const em=['🎉','⭐','🎊','🚗','✨','🏆'];
+ for(let i=0;i<50;i++){const e=document.createElement('div');e.className='conf';e.textContent=em[i%em.length];e.style.left=Math.random()*100+'vw';e.style.animationDuration=(2+Math.random()*2.5)+'s';e.style.animationDelay=Math.random()*.8+'s';document.body.append(e);setTimeout(()=>e.remove(),5500)}
+ setTimeout(()=>$('banner').classList.remove('on'),2600);
+}
+
+/* ---------- Buttons ---------- */
+$('bCheck').onclick=check;
+$('bReset').onclick=()=>{if(running)return;prog=[];renderProg();resetCar(false);$('last').textContent='Last instruction: —';say('Program cleared. Tell the teacher the way to go!','warn')};
+$('bNext').onclick=()=>load((cur+1)%LEVELS.length);
+$('bSol').onclick=()=>{if(running)return;prog=[...LEVELS[cur].sol];renderProg();resetCar(false);say('Solution loaded 👩‍🏫','warn','Press CHECK MY PROGRAM to watch it.')};
+$('sel').onchange=e=>load(+e.target.value);
+
+buildMenu();load(0);
+</script>
+</body>
+</html>
